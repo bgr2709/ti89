@@ -12,7 +12,7 @@
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
 *,*::before,*::after{box-sizing:inherit}
-html,body{position:fixed;inset:0;width:100%;margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;
+html,body{position:fixed;inset:0;width:100%;margin:0;height:100%;background:#000;overflow:visible;overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{margin:0}
@@ -64,6 +64,7 @@ body{margin:0}
     <p>Les programmes et variables ne sont pas conservés quand la page est fermée.</p>
     <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
     <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
+    <label class="chk"><input type="checkbox" id="c-screen"> Utiliser toute la hauteur de l’écran (à essayer si le bas reste coupé)</label>
     <label class="chk"><input type="checkbox" id="c-smooth"> Lissage de l’écran (désactive-le si l’image paraît floue)</label>
     <button class="btn alt" id="m-resetdisp">Réinitialiser l’affichage</button>
     <p id="info"></p>
@@ -8901,7 +8902,7 @@ var emu = null, started = false;
 function loadCfg(){
   var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg") || "{}"); } catch (e) {}
   function n(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
-  return { top: n(j.top, -8), bottom: n(j.bottom, 0), smooth: j.smooth !== false };
+  return { top: n(j.top, -18), bottom: n(j.bottom, -1), smooth: j.smooth !== false, useScreen: j.useScreen === true };
 }
 var cfg = loadCfg();
 function saveCfg(){ try { localStorage.setItem("ti89cfg", JSON.stringify(cfg)); } catch (e) {} }
@@ -8923,6 +8924,7 @@ function insets(){
 function fit(){
   var ins = insets();
   var vw = window.innerWidth, vh = Math.max(window.innerHeight, window.visualViewport ? Math.round(window.visualViewport.height) : 0);
+  if (cfg.useScreen && ins.full && /iPhone|iPod/.test(navigator.userAgent)) vh = Math.max(vh, Math.max(screen.height, screen.width));
   var topPos = ins.full ? Math.max(0, ins.t + cfg.top) : ins.t;
   var aw = vw - ins.l - ins.r, ah = vh - topPos - (ins.full ? cfg.bottom : ins.b);   // plein écran : réglages de l’utilisateur
   if (aw <= 0 || ah <= 0) return;
@@ -9134,13 +9136,14 @@ function updateInfo(){
 function syncUI(){
   $("r-top").value = cfg.top; $("v-top").textContent = cfg.top;
   $("r-bottom").value = cfg.bottom; $("v-bottom").textContent = cfg.bottom;
-  $("c-smooth").checked = cfg.smooth;
+  $("c-smooth").checked = cfg.smooth; $("c-screen").checked = cfg.useScreen;
 }
 function openSheet(){ syncUI(); updateInfo(); $("sheet").classList.add("open"); }
 $("r-top").addEventListener("input", function(){ cfg.top = +this.value; $("v-top").textContent = cfg.top; fit(); saveCfg(); updateInfo(); });
 $("r-bottom").addEventListener("input", function(){ cfg.bottom = +this.value; $("v-bottom").textContent = cfg.bottom; fit(); saveCfg(); updateInfo(); });
+$("c-screen").addEventListener("change", function(){ cfg.useScreen = this.checked; fit(); saveCfg(); updateInfo(); });
 $("c-smooth").addEventListener("change", function(){ cfg.smooth = this.checked; saveCfg(); });
-$("m-resetdisp").addEventListener("click", function(){ cfg = { top: -8, bottom: 0, smooth: true }; saveCfg(); syncUI(); fit(); updateInfo(); });
+$("m-resetdisp").addEventListener("click", function(){ cfg = { top: -18, bottom: -1, smooth: true, useScreen: false }; saveCfg(); syncUI(); fit(); updateInfo(); });
 document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });
