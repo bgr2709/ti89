@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TI-89">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#000000">
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
@@ -8899,13 +8899,15 @@ var $ = function(id){ return document.getElementById(id); };
 var emu = null, started = false;
 
 /* ---------- Taille : remplir l’espace réellement disponible ---------- */
+var WEBAPP = navigator.standalone === true;          // webapp de l’écran d’accueil : la fenêtre commence sous la barre d’état
+var DEF_TOP = WEBAPP ? 0 : -18, DEF_BOTTOM = WEBAPP ? 0 : -1;
 function loadCfg(){
-  var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg") || "{}"); } catch (e) {}
+  var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg2") || "{}"); } catch (e) {}
   function n(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
-  return { top: n(j.top, -18), bottom: n(j.bottom, -1), smooth: j.smooth !== false, useScreen: j.useScreen === true };
+  return { top: n(j.top, DEF_TOP), bottom: n(j.bottom, DEF_BOTTOM), smooth: j.smooth !== false, useScreen: j.useScreen === true };
 }
 var cfg = loadCfg();
-function saveCfg(){ try { localStorage.setItem("ti89cfg", JSON.stringify(cfg)); } catch (e) {} }
+function saveCfg(){ try { localStorage.setItem("ti89cfg2", JSON.stringify(cfg)); } catch (e) {} }
 var calcEl = $("calc");
 function insets(){
   var cs = getComputedStyle($("probe"));
@@ -8914,7 +8916,7 @@ function insets(){
   var full = standalone || window.innerHeight >= Math.max(screen.height, screen.width) - 2;
   r.full = full; r.rt = r.t; r.rb = r.b;
   // iOS ne communique pas toujours les marges de sécurité en plein écran : valeurs de secours selon le modèle
-  if (/iPhone|iPod/.test(navigator.userAgent) && full && window.innerHeight > window.innerWidth && r.t < 10) {
+  if (/iPhone|iPod/.test(navigator.userAgent) && full && window.innerHeight > window.innerWidth && r.t < 10 && navigator.standalone !== true) {
     var sh = Math.max(screen.height, screen.width);
     r.t = (sh === 852 || sh === 874 || sh === 932 || sh === 956) ? 59 : (sh >= 812 ? 47 : 20);
     if (r.b < 5) r.b = sh >= 812 ? 34 : 0;
@@ -9143,7 +9145,7 @@ $("r-top").addEventListener("input", function(){ cfg.top = +this.value; $("v-top
 $("r-bottom").addEventListener("input", function(){ cfg.bottom = +this.value; $("v-bottom").textContent = cfg.bottom; fit(); saveCfg(); updateInfo(); });
 $("c-screen").addEventListener("change", function(){ cfg.useScreen = this.checked; fit(); saveCfg(); updateInfo(); });
 $("c-smooth").addEventListener("change", function(){ cfg.smooth = this.checked; saveCfg(); });
-$("m-resetdisp").addEventListener("click", function(){ cfg = { top: -18, bottom: -1, smooth: true, useScreen: false }; saveCfg(); syncUI(); fit(); updateInfo(); });
+$("m-resetdisp").addEventListener("click", function(){ cfg = { top: DEF_TOP, bottom: DEF_BOTTOM, smooth: true, useScreen: false }; saveCfg(); syncUI(); fit(); updateInfo(); });
 document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });
