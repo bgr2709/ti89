@@ -1,0 +1,11 @@
+TI-89 (webapp) - émulateur TI-68k dans le navigateur
+====================================================
+Ce dossier ne contient AUCUNE ROM. À la première ouverture, la page demande ton fichier ti89.rom ;
+il est gardé dans la mémoire du navigateur de l'appareil et n'est envoyé nulle part.
+
+Licences / sources
+- Cœur d'émulation : "JavaScript TI-68k emulator" (GPL), Patrick Davidson, Lionel Debroux, Xavier Andréani,
+  Adrien Bertrand ; fork ti89-emu : https://github.com/jupdike/ti89-emu
+- Skin du clavier et masque des touches : Graph 89 (GPL v3), Dritan Hashorva / Everet Anema
+  https://github.com/milaq/graph89
+Le code complet de la page est dans index.html (lisible, non minifié).
