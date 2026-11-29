@@ -12,7 +12,7 @@
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
 *,*::before,*::after{box-sizing:inherit}
-html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;
+html,body{position:fixed;inset:0;width:100%;margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{margin:0}
@@ -23,6 +23,12 @@ body{margin:0}
 #sheet,#importbox{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:10;padding:24px}
 #sheet.open,#importbox.open{display:flex}
 .panel{background:#1c1d20;color:#e8e8ea;border-radius:16px;padding:22px;max-width:360px;width:100%;line-height:1.45;font-size:15px}
+.panel{max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#sheet.open{background:rgba(0,0,0,.45);align-items:flex-end}
+.row{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px;color:#cfd0d4}
+.row label{flex:0 0 112px}.row input[type=range]{flex:1;min-width:0}.row span{width:34px;text-align:right;color:#8fa0ff}
+.chk{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px;color:#cfd0d4}
+#info{font-size:11px;color:#8b8d93;word-break:break-word;margin:10px 0 0}
 .panel h2{margin:0 0 8px;font-size:18px}
 .panel p{margin:0 0 14px;color:#b4b6bb}
 .btn{display:block;width:100%;padding:13px 14px;margin:8px 0 0;border:0;border-radius:11px;background:#3a63d8;color:#fff;font-size:16px;font-weight:600;text-align:center;cursor:pointer}
@@ -56,7 +62,12 @@ body{margin:0}
   <div class="panel">
     <h2>TI-89</h2>
     <p>Les programmes et variables ne sont pas conservés quand la page est fermée.</p>
-    <p style="font-size:12px;margin:0 0 12px">Appui long sur l’écran : ouvre ce menu. Clavier : skin de Graph 89 (GPL v3, D. Hashorva / E. Anema) ; cœur d’émulation JavaScript TI-68k (GPL, P. Davidson, L. Debroux et al.).</p>
+    <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
+    <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
+    <label class="chk"><input type="checkbox" id="c-smooth"> Lissage de l’écran (désactive-le si l’image paraît floue)</label>
+    <button class="btn alt" id="m-resetdisp">Réinitialiser l’affichage</button>
+    <p id="info"></p>
+    <p style="font-size:11px;margin:10px 0 12px;color:#8b8d93">Appui long sur l’écran : ouvre ce menu. Skin du clavier : Graph 89 (GPL v3, D. Hashorva / E. Anema) ; cœur d’émulation JavaScript TI-68k (GPL, P. Davidson, L. Debroux et al.).</p>
     <button class="btn" id="m-reboot">Redémarrer la calculatrice</button>
     <button class="btn alt" id="m-rom">Changer de ROM</button>
     <button class="btn alt" id="m-close">Fermer</button>
@@ -8887,13 +8898,20 @@ var $ = function(id){ return document.getElementById(id); };
 var emu = null, started = false;
 
 /* ---------- Taille : remplir l’espace réellement disponible ---------- */
+function loadCfg(){
+  var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg") || "{}"); } catch (e) {}
+  function n(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
+  return { top: n(j.top, -8), bottom: n(j.bottom, 0), smooth: j.smooth !== false };
+}
+var cfg = loadCfg();
+function saveCfg(){ try { localStorage.setItem("ti89cfg", JSON.stringify(cfg)); } catch (e) {} }
 var calcEl = $("calc");
 function insets(){
   var cs = getComputedStyle($("probe"));
   var r = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
   var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
   var full = standalone || window.innerHeight >= Math.max(screen.height, screen.width) - 2;
-  r.full = full;
+  r.full = full; r.rt = r.t; r.rb = r.b;
   // iOS ne communique pas toujours les marges de sécurité en plein écran : valeurs de secours selon le modèle
   if (/iPhone|iPod/.test(navigator.userAgent) && full && window.innerHeight > window.innerWidth && r.t < 10) {
     var sh = Math.max(screen.height, screen.width);
@@ -8904,8 +8922,9 @@ function insets(){
 }
 function fit(){
   var ins = insets();
-  var vw = window.innerWidth, vh = window.innerHeight;
-  var aw = vw - ins.l - ins.r, ah = vh - ins.t - (ins.full ? Math.min(ins.b, 12) : ins.b);   // plein écran : marge basse réduite
+  var vw = window.innerWidth, vh = Math.max(window.innerHeight, window.visualViewport ? Math.round(window.visualViewport.height) : 0);
+  var topPos = ins.full ? Math.max(0, ins.t + cfg.top) : ins.t;
+  var aw = vw - ins.l - ins.r, ah = vh - topPos - (ins.full ? cfg.bottom : ins.b);   // plein écran : réglages de l’utilisateur
   if (aw <= 0 || ah <= 0) return;
   var s = Math.min(aw / SKIN_W, ah / SKIN_H);
   var w = Math.floor(SKIN_W * s), h = Math.floor(SKIN_H * s);
@@ -8913,7 +8932,7 @@ function fit(){
   calcEl.style.height = h + "px";
   calcEl.style.left = Math.round(ins.l + (aw - w) / 2) + "px";
   // plein écran : collé juste sous la zone sûre (Dynamic Island) ; sinon centré verticalement
-  calcEl.style.top = Math.round(ins.t + (ins.full ? 0 : (ah - h) / 2)) + "px";
+  calcEl.style.top = Math.round(ins.full ? topPos : ins.t + (ah - h) / 2) + "px";
 }
 window.addEventListener("resize", fit);
 window.addEventListener("orientationchange", function(){ setTimeout(fit, 150); });
@@ -8999,11 +9018,11 @@ var fi = 0, dirty = false;
 function paint(){
   if (dirty) {
     dirty = false;
-    var a = frames[0], b = frames[1], c = frames[2], d = img.data;
+    var a = frames[0], b = frames[1], c = frames[2], d = img.data, cur = frames[(fi + 2) % 3];
     var wr = LCD_WHITE[0], wg = LCD_WHITE[1], wb = LCD_WHITE[2];
     var br = LCD_BLACK[0] - wr, bg = LCD_BLACK[1] - wg, bb = LCD_BLACK[2] - wb;
     for (var i = 0, p = 0; i < 16000; i++, p += 4) {
-      var t = (a[i] + b[i] + c[i]) / 3;
+      var t = cfg.smooth ? (a[i] + b[i] + c[i]) / 3 : cur[i];
       d[p] = wr + br * t; d[p+1] = wg + bg * t; d[p+2] = wb + bb * t; d[p+3] = 255;
     }
     lctx.putImageData(img, 0, 0);
@@ -9102,10 +9121,28 @@ $("romfile").addEventListener("change", function(ev){
 (function(){
   var mb = $("menubtn"), timer = null;
   function cancel(){ if (timer) { clearTimeout(timer); timer = null; } }
-  mb.addEventListener("pointerdown", function(){ cancel(); timer = setTimeout(function(){ timer = null; $("sheet").classList.add("open"); }, 700); });
+  mb.addEventListener("pointerdown", function(){ cancel(); timer = setTimeout(function(){ timer = null; openSheet(); }, 700); });
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ mb.addEventListener(n, cancel); });
   mb.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 })();
+function updateInfo(){
+  var i = insets(), vv = window.visualViewport;
+  $("info").textContent = "page " + innerWidth + "×" + innerHeight + " · vv " + (vv ? Math.round(vv.width) + "×" + Math.round(vv.height) : "-") +
+    " · écran " + screen.width + "×" + screen.height + " · zones sûres (iOS) haut " + Math.round(i.rt) + " bas " + Math.round(i.rb) +
+    " · plein écran " + (i.full ? "oui" : "non") + " · standalone " + (navigator.standalone === true ? "oui" : "non");
+}
+function syncUI(){
+  $("r-top").value = cfg.top; $("v-top").textContent = cfg.top;
+  $("r-bottom").value = cfg.bottom; $("v-bottom").textContent = cfg.bottom;
+  $("c-smooth").checked = cfg.smooth;
+}
+function openSheet(){ syncUI(); updateInfo(); $("sheet").classList.add("open"); }
+$("r-top").addEventListener("input", function(){ cfg.top = +this.value; $("v-top").textContent = cfg.top; fit(); saveCfg(); updateInfo(); });
+$("r-bottom").addEventListener("input", function(){ cfg.bottom = +this.value; $("v-bottom").textContent = cfg.bottom; fit(); saveCfg(); updateInfo(); });
+$("c-smooth").addEventListener("change", function(){ cfg.smooth = this.checked; saveCfg(); });
+$("m-resetdisp").addEventListener("click", function(){ cfg = { top: -8, bottom: 0, smooth: true }; saveCfg(); syncUI(); fit(); updateInfo(); });
+document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
+document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });
 $("m-reboot").addEventListener("click", function(){ location.reload(); });
 $("m-rom").addEventListener("click", function(){
