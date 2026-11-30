@@ -7,7 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TI-89">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#000000">
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
@@ -16,6 +15,7 @@ html,body{position:fixed;inset:0;width:100%;margin:0;height:100%;background:#000
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{margin:0}
+#edge{position:fixed;top:0;left:0;right:0;height:12px;background-color:#000;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}
 #calc{position:absolute;left:0;top:0;aspect-ratio:747/1593;width:min(100vw, calc(100vh * 747 / 1593));background:#0a0a06;touch-action:none}
 #skin,#hl{position:absolute;left:0;top:29.9435%;width:100%;height:70.0565%;display:block;pointer-events:none}
 #lcd{position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;left:2.1419%;top:1.0044%;width:95.7162%;height:28.0603%;box-shadow:0 0 0 .6vmin #222228;border-radius:.4%}
@@ -47,6 +47,7 @@ body{margin:0}
   <canvas id="hl" width="374" height="558"></canvas>
   <div id="menubtn" title="Menu"></div>
 </div>
+<div id="edge" aria-hidden="true"></div>
 <div id="boot"></div>
 <div id="probe" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
 
@@ -60,7 +61,7 @@ body{margin:0}
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89</h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v9</span></h2>
     <p>Les programmes et variables ne sont pas conservés quand la page est fermée.</p>
     <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
     <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
@@ -8902,12 +8903,12 @@ var emu = null, started = false;
 var WEBAPP = navigator.standalone === true;          // webapp de l’écran d’accueil : la fenêtre commence sous la barre d’état
 var DEF_TOP = WEBAPP ? 0 : -18, DEF_BOTTOM = WEBAPP ? 0 : -1;
 function loadCfg(){
-  var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg2") || "{}"); } catch (e) {}
+  var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg3") || "{}"); } catch (e) {}
   function n(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
   return { top: n(j.top, DEF_TOP), bottom: n(j.bottom, DEF_BOTTOM), smooth: j.smooth !== false, useScreen: j.useScreen === true };
 }
 var cfg = loadCfg();
-function saveCfg(){ try { localStorage.setItem("ti89cfg2", JSON.stringify(cfg)); } catch (e) {} }
+function saveCfg(){ try { localStorage.setItem("ti89cfg3", JSON.stringify(cfg)); } catch (e) {} }
 var calcEl = $("calc");
 function insets(){
   var cs = getComputedStyle($("probe"));
@@ -9133,7 +9134,7 @@ function updateInfo(){
   var i = insets(), vv = window.visualViewport;
   $("info").textContent = "page " + innerWidth + "×" + innerHeight + " · vv " + (vv ? Math.round(vv.width) + "×" + Math.round(vv.height) : "-") +
     " · écran " + screen.width + "×" + screen.height + " · zones sûres (iOS) haut " + Math.round(i.rt) + " bas " + Math.round(i.rb) +
-    " · plein écran " + (i.full ? "oui" : "non") + " · standalone " + (navigator.standalone === true ? "oui" : "non");
+    " · plein écran " + (i.full ? "oui" : "non") + " · barre d’état : défaut iOS" + " · standalone " + (navigator.standalone === true ? "oui" : "non");
 }
 function syncUI(){
   $("r-top").value = cfg.top; $("v-top").textContent = cfg.top;
