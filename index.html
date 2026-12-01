@@ -61,7 +61,7 @@ body{margin:0}
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v9</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v10</span></h2>
     <p>Les programmes et variables ne sont pas conservés quand la page est fermée.</p>
     <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
     <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
@@ -8939,11 +8939,16 @@ function fit(){
   // plein écran : collé juste sous la zone sûre (Dynamic Island) ; sinon centré verticalement
   calcEl.style.top = Math.round(ins.full ? topPos : ins.t + (ah - h) / 2) + "px";
 }
-window.addEventListener("resize", fit);
-window.addEventListener("orientationchange", function(){ setTimeout(fit, 150); });
-window.addEventListener("pageshow", fit);
-window.addEventListener("load", function(){ fit(); setTimeout(fit, 300); setTimeout(fit, 1200); });
-if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+// Mise en page stable : on la recalcule au démarrage et si la LARGEUR change (rotation). Les variations de hauteur
+// que iOS envoie ensuite (barre d’état, retour d’application…) sont ignorées : elles faisaient « sauter » la calculatrice.
+var lastW = window.innerWidth, seenH = {};
+function noteH(){ seenH[window.innerHeight] = true; }
+function onViewport(){ noteH(); if (window.innerWidth !== lastW) { lastW = window.innerWidth; fit(); } }
+window.addEventListener("resize", onViewport);
+window.addEventListener("orientationchange", function(){ setTimeout(function(){ lastW = window.innerWidth; fit(); }, 200); });
+window.addEventListener("load", function(){ fit(); setTimeout(fit, 300); setTimeout(fit, 1200); setTimeout(fit, 2500); });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
+setInterval(noteH, 500); noteH();
 fit();
 
 /* ---------- Touches tactiles : masque de détection (forme réelle des touches) ---------- */
@@ -9134,7 +9139,7 @@ function updateInfo(){
   var i = insets(), vv = window.visualViewport;
   $("info").textContent = "page " + innerWidth + "×" + innerHeight + " · vv " + (vv ? Math.round(vv.width) + "×" + Math.round(vv.height) : "-") +
     " · écran " + screen.width + "×" + screen.height + " · zones sûres (iOS) haut " + Math.round(i.rt) + " bas " + Math.round(i.rb) +
-    " · plein écran " + (i.full ? "oui" : "non") + " · barre d’état : défaut iOS" + " · standalone " + (navigator.standalone === true ? "oui" : "non");
+    " · plein écran " + (i.full ? "oui" : "non") + " · barre d’état : défaut iOS · hauteurs vues " + Object.keys(seenH).join(" / ") + " · standalone " + (navigator.standalone === true ? "oui" : "non");
 }
 function syncUI(){
   $("r-top").value = cfg.top; $("v-top").textContent = cfg.top;
