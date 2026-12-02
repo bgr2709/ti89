@@ -19,6 +19,10 @@ html,body{margin:0;background:#0a0a06;overflow:visible;overscroll-behavior:none;
 body{margin:0}
 html{height:auto}
 body{position:fixed;inset:0;width:100%;height:100%}
+/* mode « sans élément fixe » : évite l’effet de flou de bord de iOS 26 sous l’île dynamique */
+html.abs,html.abs body{height:100%;min-height:0 !important;overflow:hidden}
+html.abs body{position:absolute;left:0;top:0;inset:auto;width:100%}
+html.abs #bg,html.abs #edge{position:absolute}
 @media (display-mode: standalone){ html{min-height:min(var(--screen-h, 100vh), calc(100% + env(safe-area-inset-top, 0px)))} }
 #edge{position:fixed;top:0;left:0;right:0;height:12px;background-color:#0a0a06;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}
 #bg{position:fixed;left:0;top:0;width:100vw;height:100vh;min-height:100%;display:block;pointer-events:none;z-index:0;background:#0a0a06}
@@ -68,12 +72,13 @@ body{position:fixed;inset:0;width:100%;height:100%}
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v12</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v13</span></h2>
     <p>Les programmes et variables ne sont pas conservés quand la page est fermée.</p>
     <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
     <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
     <label class="chk"><input type="checkbox" id="c-screen"> Utiliser toute la hauteur de l’écran (à essayer si le bas reste coupé)</label>
     <label class="chk"><input type="checkbox" id="c-smooth"> Lissage de l’écran (désactive-le si l’image paraît floue)</label>
+    <label class="chk"><input type="checkbox" id="c-abs"> Page sans élément fixe (anti-flou iOS en haut — décoche pour comparer)</label>
     <label class="chk"><input type="checkbox" id="c-edge"> Teinte de la barre d’état (désactive-la si un flou persiste sous la Dynamic Island)</label>
     <button class="btn alt" id="m-resetdisp">Réinitialiser l’affichage</button>
     <p id="info"></p>
@@ -8913,7 +8918,7 @@ var DEF_TOP = WEBAPP ? 0 : -18, DEF_BOTTOM = WEBAPP ? 0 : -1;
 function loadCfg(){
   var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg3") || "{}"); } catch (e) {}
   function n(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
-  return { top: n(j.top, DEF_TOP), bottom: n(j.bottom, DEF_BOTTOM), smooth: j.smooth !== false, useScreen: j.useScreen === true, edge: j.edge !== false };
+  return { top: n(j.top, DEF_TOP), bottom: n(j.bottom, DEF_BOTTOM), smooth: j.smooth !== false, useScreen: j.useScreen === true, edge: j.edge === true, abs: j.abs !== false };
 }
 var cfg = loadCfg();
 function saveCfg(){ try { localStorage.setItem("ti89cfg3", JSON.stringify(cfg)); } catch (e) {} }
@@ -8948,6 +8953,7 @@ function fit(){
   calcEl.style.top = Math.round(ins.full ? topPos : ins.t + (ah - h) / 2) + "px";
   paintBg();
 }
+function applyAbs(){ document.documentElement.classList.toggle("abs", !!cfg.abs); setTimeout(fit, 50); }
 function applyEdge(){ var e = $("edge"); if (e) e.style.display = cfg.edge ? "" : "none"; }
 // Mise en page stable : on la recalcule au démarrage et si la LARGEUR change (rotation). Les variations de hauteur
 // que iOS envoie ensuite (barre d’état, retour d’application…) sont ignorées : elles faisaient « sauter » la calculatrice.
@@ -9081,6 +9087,7 @@ function paintBg(){
   g.fillRect(0, 0, pw / k + 1, ph / k + 1);
   g.restore();
 }
+applyAbs();
 (function(){ var sk = $("skin"); if (sk.complete && sk.naturalWidth) buildProfiles(); else sk.addEventListener("load", buildProfiles); })();
 applyEdge();
 
@@ -9277,15 +9284,16 @@ function updateInfo(){
 function syncUI(){
   $("r-top").value = cfg.top; $("v-top").textContent = cfg.top;
   $("r-bottom").value = cfg.bottom; $("v-bottom").textContent = cfg.bottom;
-  $("c-smooth").checked = cfg.smooth; $("c-screen").checked = cfg.useScreen; $("c-edge").checked = cfg.edge;
+  $("c-smooth").checked = cfg.smooth; $("c-screen").checked = cfg.useScreen; $("c-edge").checked = cfg.edge; $("c-abs").checked = cfg.abs;
 }
 function openSheet(){ syncUI(); updateInfo(); $("sheet").classList.add("open"); }
 $("r-top").addEventListener("input", function(){ cfg.top = +this.value; $("v-top").textContent = cfg.top; fit(); saveCfg(); updateInfo(); });
 $("r-bottom").addEventListener("input", function(){ cfg.bottom = +this.value; $("v-bottom").textContent = cfg.bottom; fit(); saveCfg(); updateInfo(); });
 $("c-screen").addEventListener("change", function(){ cfg.useScreen = this.checked; fit(); saveCfg(); updateInfo(); });
 $("c-smooth").addEventListener("change", function(){ cfg.smooth = this.checked; saveCfg(); });
+$("c-abs").addEventListener("change", function(){ cfg.abs = this.checked; applyAbs(); saveCfg(); });
 $("c-edge").addEventListener("change", function(){ cfg.edge = this.checked; applyEdge(); saveCfg(); });
-$("m-resetdisp").addEventListener("click", function(){ cfg = { top: DEF_TOP, bottom: DEF_BOTTOM, smooth: true, useScreen: false, edge: true }; applyEdge(); saveCfg(); syncUI(); fit(); updateInfo(); });
+$("m-resetdisp").addEventListener("click", function(){ cfg = { top: DEF_TOP, bottom: DEF_BOTTOM, smooth: true, useScreen: false, edge: false, abs: true }; applyEdge(); applyAbs(); saveCfg(); syncUI(); fit(); updateInfo(); });
 document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });
