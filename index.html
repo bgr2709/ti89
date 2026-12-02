@@ -8,13 +8,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TI-89">
 <meta name="theme-color" content="#000000">
+<script>try{document.documentElement.style.setProperty("--screen-h",Math.max(screen.height,screen.width)+"px");}catch(e){}</script>
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
 *,*::before,*::after{box-sizing:inherit}
-html,body{position:fixed;inset:0;width:100%;margin:0;height:100%;background:#000;overflow:visible;overscroll-behavior:none;
+html,body{margin:0;background:#000;overflow:visible;overscroll-behavior:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{margin:0}
+html{height:auto}
+body{position:fixed;inset:0;width:100%;height:100%}
+@media (display-mode: standalone){ html{min-height:min(var(--screen-h, 100vh), calc(100% + env(safe-area-inset-top, 0px)))} }
 #edge{position:fixed;top:0;left:0;right:0;height:12px;background-color:#000;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}
 #calc{position:absolute;left:0;top:0;aspect-ratio:747/1593;width:min(100vw, calc(100vh * 747 / 1593));background:#0a0a06;touch-action:none}
 #skin,#hl{position:absolute;left:0;top:29.9435%;width:100%;height:70.0565%;display:block;pointer-events:none}
@@ -61,7 +65,7 @@ body{margin:0}
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v10</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v11</span></h2>
     <p>Les programmes et variables ne sont pas conservés quand la page est fermée.</p>
     <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
     <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
@@ -8941,11 +8945,21 @@ function fit(){
 }
 // Mise en page stable : on la recalcule au démarrage et si la LARGEUR change (rotation). Les variations de hauteur
 // que iOS envoie ensuite (barre d’état, retour d’application…) sont ignorées : elles faisaient « sauter » la calculatrice.
-var lastW = window.innerWidth, seenH = {};
+var lastW = window.innerWidth, lastH = window.innerHeight, seenH = {}, fitTimer = null;
 function noteH(){ seenH[window.innerHeight] = true; }
-function onViewport(){ noteH(); if (window.innerWidth !== lastW) { lastW = window.innerWidth; fit(); } }
+function scheduleFit(){
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(function(){
+    if (typeof active !== "undefined" && Object.keys(active).length) { scheduleFit(); return; }   // jamais pendant un appui
+    fit();
+  }, 300);
+}
+function onViewport(){
+  noteH();
+  if (window.innerWidth !== lastW || window.innerHeight !== lastH) { lastW = window.innerWidth; lastH = window.innerHeight; scheduleFit(); }
+}
 window.addEventListener("resize", onViewport);
-window.addEventListener("orientationchange", function(){ setTimeout(function(){ lastW = window.innerWidth; fit(); }, 200); });
+window.addEventListener("orientationchange", function(){ setTimeout(scheduleFit, 200); });
 window.addEventListener("load", function(){ fit(); setTimeout(fit, 300); setTimeout(fit, 1200); setTimeout(fit, 2500); });
 if (window.visualViewport) window.visualViewport.addEventListener("resize", onViewport);
 setInterval(noteH, 500); noteH();
