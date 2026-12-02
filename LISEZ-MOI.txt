@@ -9,3 +9,7 @@ Licences / sources
 - Skin du clavier et masque des touches : Graph 89 (GPL v3), Dritan Hashorva / Everet Anema
   https://github.com/milaq/graph89
 Le code complet de la page est dans index.html (lisible, non minifié).
+
+v12 - Fond : la skin est prolongée jusqu'aux bords de l'écran (couleur du plastique + grain), quel que soit le zoom
+      (réglages « Position haut » / « Marge basse »). Barre d'état translucide (iOS) : le fond passe sous l'île dynamique.
+      Si la barre du haut ne change pas : supprime l'icône de l'écran d'accueil et ajoute-la de nouveau.
