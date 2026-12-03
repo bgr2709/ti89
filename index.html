@@ -68,8 +68,11 @@ body{position:fixed;inset:0;width:100%;height:100%}
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v12</span></h2>
-    <p>Les programmes et variables ne sont pas conservés quand la page est fermée.</p>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v14</span></h2>
+    <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
+    <label class="btn">Installer des fichiers (.89k, .89p…)<input id="instfile" type="file" multiple style="display:none"></label>
+    <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
+    <button class="btn alt" id="m-export">Exporter la ROM personnalisée (.rom)</button>
     <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
     <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
     <label class="chk"><input type="checkbox" id="c-screen"> Utiliser toute la hauteur de l’écran (à essayer si le bas reste coupé)</label>
@@ -79,6 +82,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
     <p id="info"></p>
     <p style="font-size:11px;margin:10px 0 12px;color:#8b8d93">Appui long sur l’écran : ouvre ce menu. Skin du clavier : Graph 89 (GPL v3, D. Hashorva / E. Anema) ; cœur d’émulation JavaScript TI-68k (GPL, P. Davidson, L. Debroux et al.).</p>
     <button class="btn" id="m-reboot">Redémarrer la calculatrice</button>
+    <button class="btn alt" id="m-orig">Revenir à la ROM d’origine</button>
     <button class="btn alt" id="m-rom">Changer de ROM</button>
     <button class="btn alt" id="m-close">Fermer</button>
   </div>
@@ -6167,9 +6171,39 @@ function apiversion()
 	return 1;
 }
 
+// Instantané de l'état (RAM, registres, ports...) : tout ce qui est dans l'objet "state" (nombres + 2 tableaux).
+function snapshot_export(withRom)
+{
+	var sc = {}, k, v;
+	for (k in state) {
+		v = state[k];
+		if (typeof v === "number" || typeof v === "boolean" || typeof v === "string") sc[k] = v;
+	}
+	var o = { v: 1, model: state.calculator_model, romlen: state.rom.length, sc: sc, ram: state.ram.slice(), kst: state.keystatus.slice() };
+	if (withRom) o.rom = state.rom.slice();
+	return o;
+}
+function snapshot_import(o)
+{
+	if (!o || o.v !== 1 || o.model !== state.calculator_model || o.romlen !== state.rom.length || !o.ram || o.ram.length !== state.ram.length) return false;
+	for (var k in o.sc) state[k] = o.sc[k];
+	state.ram.set(o.ram);
+	for (var i = 0; i < state.keystatus.length; i++) state.keystatus[i] = 0;
+	if (o.rom && o.rom.length === state.rom.length) state.rom.set(o.rom);
+	// Fonctions d'accès mémoire en mode normal (comme après un reset).
+	if (state.calculator_model == 1) { rb = rb_1_normal; rw = rw_1_normal; wb = wb_1_normal; ww = ww_1_normal; }
+	else if (state.calculator_model == 3) { rb = rb_3_normal; rw = rw_3_normal; wb = wb_3_normal; ww = ww_3_normal; }
+	else if (state.calculator_model == 8) { rb = rb_8_normal; rw = rw_8_normal; wb = wb_8_normal; ww = ww_8_normal; }
+	else if (state.calculator_model == 9) { rb = rb_9_normal; rw = rw_9_normal; wb = wb_9_normal; ww = ww_9_normal; }
+	try { link.reset_arrays(); } catch (e) {}
+	return true;
+}
+
 return {
 	// Functions called directly from events on elements in the HTML page
 	apiversion : apiversion,
+	snapshot_export : snapshot_export,
+	snapshot_import : snapshot_import,
 	initemu : initemu,
 	initialize_calculator : initialize_calculator,
 
@@ -9219,17 +9253,29 @@ function showImport(msg){
   var e = $("err"); if (msg) { e.textContent = msg; e.style.display = "block"; } else e.style.display = "none";
 }
 
-function boot(buf){
+var linkMod = null, romRef = null, noSave = false, installing = false, restoredAt = 0;
+function boot(buf, flash, snap){
   var u8 = new Uint8Array(buf);
   if (u8.length !== 0x200000 && u8.length !== 0x400000) { showImport("Fichier inattendu (" + u8.length + " octets). Il faut une ROM complète de 2 Mo (ti89.rom)."); return false; }
   var rom = new Uint16Array(u8.length / 2);
   for (var i = 0; i < rom.length; i++) rom[i] = (u8[2*i] << 8) | u8[2*i + 1];
+  if (flash && flash.length === rom.length) rom.set(flash);          // image Flash enregistrée (OS + apps installées)
+  romRef = rom.slice();
   emu = TI68kEmulatorCoreModule(window);
-  var link = TI68kEmulatorLinkModule(window);
+  var link = linkMod = TI68kEmulatorLinkModule(window);
   emu.setRom(rom); emu.setReset(function(){}); emu.setUI(ui); emu.setLink(link);
   link.setEmu(emu); link.setUI(ui);
   emu.initemu();
   if (ui.model !== 3 && ui.model !== 9) { showImport("Cette ROM n’est pas celle d’une TI-89 (modèle " + ui.model + ")."); return false; }
+  if (snap) {                                                          // reprend exactement là où tu t’étais arrêté
+    try {
+      if (emu.snapshot_import(snap)) {
+        restoredAt = performance.now();
+        try { localStorage.setItem("ti89restore", "1"); } catch (_) {}
+        setTimeout(function(){ try { localStorage.removeItem("ti89restore"); } catch (_) {} restoredAt = 0; }, 5000);
+      }
+    } catch (e) { idbDel("snap"); }
+  }
   if (!started) { started = true; requestAnimationFrame(paint); }
   $("importbox").classList.remove("open");
   return true;
@@ -9246,7 +9292,11 @@ function start(){
     ? Promise.resolve(b64ToBuf(EMBEDDED_ROM))
     : idbGet("rom").catch(function(){ return null; });
   chain.then(function(buf){
-    if (buf) boot(buf); else showImport();
+    if (!buf) { showImport(); return; }
+    var bad = false; try { bad = localStorage.getItem("ti89restore") === "1"; localStorage.removeItem("ti89restore"); } catch (_) {}
+    if (bad) idbDel("snap");                                           // la dernière restauration avait planté : on repart sans l’instantané
+    Promise.all([idbGet("flash").catch(function(){ return null; }), bad ? null : idbGet("snap").catch(function(){ return null; })])
+      .then(function(r){ boot(buf, r[0], r[1]); });
   });
 }
 
@@ -9254,10 +9304,83 @@ $("romfile").addEventListener("change", function(ev){
   var f = ev.target.files && ev.target.files[0]; if (!f) return;
   var r = new FileReader();
   r.onload = function(){
-    if (boot(r.result)) idbSet("rom", r.result).catch(function(){});
-    else ev.target.value = "";
+    Promise.all([idbDel("flash"), idbDel("snap")]).then(function(){ if (boot(r.result)) idbSet("rom", r.result).catch(function(){}); else ev.target.value = ""; });
   };
   r.readAsArrayBuffer(f);
+});
+
+
+/* ---------- Sauvegarde de l'état, installation de fichiers, export de la ROM ---------- */
+function flashDirty(){
+  var cur = emu.rom(); if (!romRef || cur.length !== romRef.length) return true;
+  for (var i = 0; i < cur.length; i++) if (cur[i] !== romRef[i]) return true;
+  return false;
+}
+function saveSnap(){
+  if (!emu || noSave || installing || !started) return;
+  try {
+    var busy = linkMod && (linkMod.link_incoming_queue().length || linkMod.link_outgoing_queue().length);
+    if (busy) return;
+    var snap = emu.snapshot_export(false);
+    if (flashDirty()) {
+      var f = emu.rom().slice(); romRef = f;
+      idbSet("flash", f).then(function(){ return idbSet("snap", snap); }).catch(function(){});
+    } else idbSet("snap", snap).catch(function(){});
+  } catch (e) {}
+}
+setInterval(function(){ if (!document.hidden) saveSnap(); }, 20000);
+document.addEventListener("visibilitychange", function(){ if (document.hidden) saveSnap(); });
+window.addEventListener("pagehide", saveSnap);
+window.addEventListener("error", function(){                      // erreur juste après une restauration : on abandonne l'instantané
+  if (restoredAt && performance.now() - restoredAt < 5000) { noSave = true; idbDel("snap").then(function(){ location.reload(); }); }
+});
+function linkIdle(){ return !linkMod || (!linkMod.link_incoming_queue().length && !linkMod.link_outgoing_queue().length); }
+function waitIdle(timeoutMs){
+  return new Promise(function(res){
+    var t0 = performance.now(), calm = 0;
+    (function tick(){
+      if (linkIdle()) { calm += 250; } else calm = 0;
+      if (calm >= 1500 || performance.now() - t0 > timeoutMs) res(calm >= 1500);
+      else setTimeout(tick, 250);
+    })();
+  });
+}
+$("instfile").addEventListener("change", function(ev){
+  var files = Array.prototype.slice.call(ev.target.files || []); ev.target.value = "";
+  var st = $("inst-status");
+  if (!emu || !files.length) return;
+  var ok = /\.(89|9x|v2)[a-z]$/i;
+  files = files.filter(function(f){ return ok.test(f.name) && !/\.(89u|9xu|v2u)$/i.test(f.name); });
+  if (!files.length) { st.textContent = "Aucun fichier compatible (.89k, .89p, .89f, .89l, .89s…)."; return; }
+  files.sort(function(a, b){ return /k$/i.test(b.name) - /k$/i.test(a.name); });   // les applications Flash d'abord
+  installing = true;
+  var i = 0;
+  (function next(){
+    if (i >= files.length) {
+      installing = false; st.textContent = "Terminé. Vérifie sur la calculatrice (2nd + VAR-LINK pour les variables, touche APPS pour les applications).";
+      saveSnap(); return;
+    }
+    var f = files[i++];
+    st.textContent = "Envoi de " + f.name + " (" + i + "/" + files.length + ")… laisse la calculatrice sur l’écran d’accueil, ça peut durer une minute.";
+    $("sheet").classList.remove("open");                           // pour voir l'écran de la calculatrice pendant le transfert
+    emu.loadrom(f);
+    setTimeout(function(){ waitIdle(180000).then(function(){ setTimeout(next, 800); }); }, 1200);
+  })();
+});
+function romBytes(){
+  var w = emu.rom(), u8 = new Uint8Array(w.length * 2);
+  for (var i = 0; i < w.length; i++) { u8[2*i] = w[i] >> 8; u8[2*i + 1] = w[i] & 255; }
+  return u8;
+}
+$("m-export").addEventListener("click", function(){
+  if (!emu) return;
+  var file = new File([romBytes()], "ti89-perso.rom", { type: "application/octet-stream" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: "ti89-perso.rom" }).catch(function(){});
+  else { var a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "ti89-perso.rom"; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 1000); }
+});
+$("m-orig").addEventListener("click", function(){
+  if (!confirm("Effacer les applications installées et l’état enregistré ? (ta ROM d’origine est conservée)")) return;
+  noSave = true; Promise.all([idbDel("flash"), idbDel("snap")]).then(function(){ location.reload(); });
 });
 
 /* ---------- Menu ---------- */
@@ -9289,9 +9412,9 @@ $("m-resetdisp").addEventListener("click", function(){ cfg = { top: DEF_TOP, bot
 document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });
-$("m-reboot").addEventListener("click", function(){ location.reload(); });
+$("m-reboot").addEventListener("click", function(){ noSave = true; idbDel("snap").then(function(){ location.reload(); }); });   // redémarrage : mémoire vidée, applications conservées
 $("m-rom").addEventListener("click", function(){
-  idbDel("rom").then(function(){ location.reload(); });
+  noSave = true; Promise.all([idbDel("rom"), idbDel("flash"), idbDel("snap")]).then(function(){ location.reload(); });
 });
 
 try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function(){}); } catch (e) {}
