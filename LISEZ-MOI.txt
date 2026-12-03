@@ -17,3 +17,7 @@ v12 - Fond : la skin est prolongée jusqu'aux bords de l'écran (couleur du plas
 v14 - État de la calculatrice enregistré automatiquement (mémoire, programmes, apps) et repris au lancement.
       Menu (appui long sur l'écran) : « Installer des fichiers (.89k, .89p…) », « Exporter la ROM personnalisée »,
       « Revenir à la ROM d'origine ». « Redémarrer » vide la mémoire mais garde les applications.
+
+v15 - Mode sans échec : si le démarrage précédent n'a jamais affiché d'écran, l'état enregistré est abandonné et la dernière image Flash
+      qui avait démarré correctement est rechargée. Rien n'est enregistré tant que l'écran LCD est éteint.
+      Secours : ouvrir la page avec "?reset" à la fin de l'adresse efface les apps et l'état (la ROM importée est conservée).

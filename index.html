@@ -68,7 +68,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v14</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v15</span></h2>
     <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
     <label class="btn">Installer des fichiers (.89k, .89p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
@@ -9253,14 +9253,24 @@ function showImport(msg){
   var e = $("err"); if (msg) { e.textContent = msg; e.style.display = "block"; } else e.style.display = "none";
 }
 
-var linkMod = null, romRef = null, noSave = false, installing = false, restoredAt = 0;
+var linkMod = null, romRef = null, noSave = false, installing = false, restoredAt = 0, bootFlash = null, healthTimer = null;
+function lcdNonBlank(){ var f = frames[(fi + 2) % 3]; for (var i = 0; i < 16000; i++) if (f[i]) return true; return false; }
 function boot(buf, flash, snap){
   var u8 = new Uint8Array(buf);
   if (u8.length !== 0x200000 && u8.length !== 0x400000) { showImport("Fichier inattendu (" + u8.length + " octets). Il faut une ROM complète de 2 Mo (ti89.rom)."); return false; }
   var rom = new Uint16Array(u8.length / 2);
   for (var i = 0; i < rom.length; i++) rom[i] = (u8[2*i] << 8) | u8[2*i + 1];
-  if (flash && flash.length === rom.length) rom.set(flash);          // image Flash enregistrée (OS + apps installées)
+  bootFlash = null;
+  if (flash && flash.length === rom.length) { rom.set(flash); bootFlash = flash; }   // image Flash enregistrée (OS + apps installées)
   romRef = rom.slice();
+  try { localStorage.setItem("ti89h", "booting"); } catch (_) {}
+  clearInterval(healthTimer);
+  healthTimer = setInterval(function(){                                 // démarrage « sain » = l’écran LCD affiche quelque chose
+    if (!lcdNonBlank()) return;
+    clearInterval(healthTimer);
+    try { localStorage.setItem("ti89h", "ok"); } catch (_) {}
+    if (bootFlash) { idbSet("flash_good", bootFlash).catch(function(){}); bootFlash = null; }
+  }, 700);
   emu = TI68kEmulatorCoreModule(window);
   var link = linkMod = TI68kEmulatorLinkModule(window);
   emu.setRom(rom); emu.setReset(function(){}); emu.setUI(ui); emu.setLink(link);
@@ -9271,8 +9281,7 @@ function boot(buf, flash, snap){
     try {
       if (emu.snapshot_import(snap)) {
         restoredAt = performance.now();
-        try { localStorage.setItem("ti89restore", "1"); } catch (_) {}
-        setTimeout(function(){ try { localStorage.removeItem("ti89restore"); } catch (_) {} restoredAt = 0; }, 5000);
+        setTimeout(function(){ restoredAt = 0; }, 5000);
       }
     } catch (e) { idbDel("snap"); }
   }
@@ -9293,10 +9302,20 @@ function start(){
     : idbGet("rom").catch(function(){ return null; });
   chain.then(function(buf){
     if (!buf) { showImport(); return; }
-    var bad = false; try { bad = localStorage.getItem("ti89restore") === "1"; localStorage.removeItem("ti89restore"); } catch (_) {}
-    if (bad) idbDel("snap");                                           // la dernière restauration avait planté : on repart sans l’instantané
-    Promise.all([idbGet("flash").catch(function(){ return null; }), bad ? null : idbGet("snap").catch(function(){ return null; })])
-      .then(function(r){ boot(buf, r[0], r[1]); });
+    var h = null; try { h = localStorage.getItem("ti89h"); } catch (_) {}
+    var wipe = /[?&]reset/.test(location.search);                      // ouvrir l’adresse de la page avec ?reset efface tout ce qui a été ajouté
+    var bad = wipe || h === "booting";                                 // le démarrage précédent n’a jamais affiché d’écran : mode sans échec
+    var nul = function(){ return null; };
+    if (wipe) {
+      Promise.all([idbDel("flash"), idbDel("flash_good"), idbDel("snap")]).then(function(){ boot(buf, null, null); });
+    } else if (bad) {
+      idbDel("snap");
+      idbGet("flash_good").catch(nul).then(function(good){            // on revient à la dernière image Flash qui avait démarré correctement
+        (good ? idbSet("flash", good) : idbDel("flash")).catch(nul).then(function(){ boot(buf, good, null); });
+      });
+    } else {
+      Promise.all([idbGet("flash").catch(nul), idbGet("snap").catch(nul)]).then(function(r){ boot(buf, r[0], r[1]); });
+    }
   });
 }
 
@@ -9304,7 +9323,7 @@ $("romfile").addEventListener("change", function(ev){
   var f = ev.target.files && ev.target.files[0]; if (!f) return;
   var r = new FileReader();
   r.onload = function(){
-    Promise.all([idbDel("flash"), idbDel("snap")]).then(function(){ if (boot(r.result)) idbSet("rom", r.result).catch(function(){}); else ev.target.value = ""; });
+    Promise.all([idbDel("flash"), idbDel("flash_good"), idbDel("snap")]).then(function(){ if (boot(r.result)) idbSet("rom", r.result).catch(function(){}); else ev.target.value = ""; });
   };
   r.readAsArrayBuffer(f);
 });
@@ -9317,7 +9336,7 @@ function flashDirty(){
   return false;
 }
 function saveSnap(){
-  if (!emu || noSave || installing || !started) return;
+  if (!emu || noSave || installing || !started || !lcdNonBlank()) return;   // jamais d’enregistrement d’un écran éteint
   try {
     var busy = linkMod && (linkMod.link_incoming_queue().length || linkMod.link_outgoing_queue().length);
     if (busy) return;
@@ -9380,7 +9399,7 @@ $("m-export").addEventListener("click", function(){
 });
 $("m-orig").addEventListener("click", function(){
   if (!confirm("Effacer les applications installées et l’état enregistré ? (ta ROM d’origine est conservée)")) return;
-  noSave = true; Promise.all([idbDel("flash"), idbDel("snap")]).then(function(){ location.reload(); });
+  noSave = true; Promise.all([idbDel("flash"), idbDel("flash_good"), idbDel("snap")]).then(function(){ location.reload(); });
 });
 
 /* ---------- Menu ---------- */
@@ -9414,7 +9433,7 @@ document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });
 $("m-reboot").addEventListener("click", function(){ noSave = true; idbDel("snap").then(function(){ location.reload(); }); });   // redémarrage : mémoire vidée, applications conservées
 $("m-rom").addEventListener("click", function(){
-  noSave = true; Promise.all([idbDel("rom"), idbDel("flash"), idbDel("snap")]).then(function(){ location.reload(); });
+  noSave = true; Promise.all([idbDel("rom"), idbDel("flash"), idbDel("flash_good"), idbDel("snap")]).then(function(){ location.reload(); });
 });
 
 try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function(){}); } catch (e) {}
