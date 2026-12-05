@@ -21,3 +21,7 @@ v14 - État de la calculatrice enregistré automatiquement (mémoire, programmes
 v15 - Mode sans échec : si le démarrage précédent n'a jamais affiché d'écran, l'état enregistré est abandonné et la dernière image Flash
       qui avait démarré correctement est rechargée. Rien n'est enregistré tant que l'écran LCD est éteint.
       Secours : ouvrir la page avec "?reset" à la fin de l'adresse efface les apps et l'état (la ROM importée est conservée).
+
+v16 - Enregistrement atomique (l'image Flash et la RAM sont basculées en une seule écriture : fini les états incohérents),
+      bandeau de progression pendant l'installation, journal des événements dans le menu.
+      Les enregistrements des versions précédentes (v14/v15) sont ignorés : réinstalle les apps après la mise à jour.
