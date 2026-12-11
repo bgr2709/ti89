@@ -25,3 +25,9 @@ v15 - Mode sans échec : si le démarrage précédent n'a jamais affiché d'écr
 v16 - Enregistrement atomique (l'image Flash et la RAM sont basculées en une seule écriture : fini les états incohérents),
       bandeau de progression pendant l'installation, journal des événements dans le menu.
       Les enregistrements des versions précédentes (v14/v15) sont ignorés : réinstalle les apps après la mise à jour.
+
+v17 - Installation de fichiers TI-92 (.92p…) : conversion automatique vers le format TI-89 ; fichiers à plusieurs variables séparés et envoyés un par un.
+
+v18 - Correctif : la liaison (port de transfert) n'était pas restaurée avec l'état enregistré, d'où des installations qui ne démarraient jamais
+      après un relancement. Dossier forcé à « main » pour les fichiers convertis, journal du moteur, détection d'un transfert bloqué.
+      Les anciens états enregistrés (v14-v17) sont ignorés une fois : la Flash (apps installées) est conservée.
