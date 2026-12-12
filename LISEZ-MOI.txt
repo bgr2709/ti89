@@ -31,3 +31,6 @@ v17 - Installation de fichiers TI-92 (.92p…) : conversion automatique vers le 
 v18 - Correctif : la liaison (port de transfert) n'était pas restaurée avec l'état enregistré, d'où des installations qui ne démarraient jamais
       après un relancement. Dossier forcé à « main » pour les fichiers convertis, journal du moteur, détection d'un transfert bloqué.
       Les anciens états enregistrés (v14-v17) sont ignorés une fois : la Flash (apps installées) est conservée.
+
+v19 - Les fichiers installés gardent leur dossier d'origine (ex. « tblvar » pour TBLVAR.89P) au lieu d'être tous placés dans « main ».
+      Si le nom de dossier du fichier est invalide ou absent, « main » est utilisé. Le dossier est créé automatiquement par la calculatrice.

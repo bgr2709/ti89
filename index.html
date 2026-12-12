@@ -69,7 +69,7 @@ body{position:fixed;inset:0;width:100%;height:100%}
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v18</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v19</span></h2>
     <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
     <label class="btn">Installer des fichiers (.89k, .89p, .92p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
@@ -9450,7 +9450,9 @@ function splitVarFile(u8){
     if (len + 6 > blk.length) throw "variable tronquée";
     var ent = u8.slice(0x3C + 16 * i, 0x3C + 16 * i + 16), total = 0x52 + blk.length + 2, f = new Uint8Array(total);
     f.set(u8.subarray(0, 0x3A), 0);
-    for (q = 0x0A; q < 0x12; q++) f[q] = q < 0x0E ? "main".charCodeAt(q - 0x0A) : 0;   // dossier « main » (les programmes TI-92 portent parfois un dossier d’origine inconnu de la TI-89)
+    var fold = ""; for (q = 0x0A; q < 0x12 && u8[q]; q++) fold += String.fromCharCode(u8[q]);   // dossier d’origine du fichier
+    fold = /^[A-Za-z][A-Za-z0-9_]{0,7}$/.test(fold) ? fold.toLowerCase() : "main";            // conservé s’il est valide (ex. « tblvar »), sinon « main »
+    for (q = 0x0A; q < 0x12; q++) f[q] = q - 0x0A < fold.length ? fold.charCodeAt(q - 0x0A) : 0;
     for (q = 0; q < 8; q++) f[q] = "**TI89**".charCodeAt(q);
     f[0x3A] = 1; f[0x3B] = 0;
     ent[0] = 0x52; ent[1] = ent[2] = ent[3] = 0;
@@ -9461,7 +9463,7 @@ function splitVarFile(u8){
     var sum = 0; for (q = 0; q < blk.length; q++) sum += blk[q];
     f[total - 2] = sum & 255; f[total - 1] = (sum >> 8) & 255;
     var nm = ""; for (q = 4; q < 12 && ent[q]; q++) nm += String.fromCharCode(ent[q]);
-    out.push({ name: nm, type: ent[12], bytes: f, from: sig });
+    out.push({ name: nm, type: ent[12], bytes: f, from: sig, fold: fold });
   }
   return out;
 }
@@ -9483,7 +9485,7 @@ $("instfile").addEventListener("change", function(ev){
       var vars = splitVarFile(new Uint8Array(ab));
       return vars.map(function(v){
         var conv = v.from !== "**TI89**"; if (conv) converted++;
-        jlog(f.name + " → " + v.name + (conv ? " (converti " + v.from.replace(/\*/g, "") + " → TI89)" : ""));
+        jlog(f.name + " → " + v.fold + "\\" + v.name + (conv ? " (converti " + v.from.replace(/\*/g, "") + " → TI89)" : ""));
         return { f: new File([v.bytes], v.name + ".89p"), label: v.name + (conv ? " (converti)" : "") };
       });
     }).catch(function(e){ jlog(f.name + " : " + e); return []; });
