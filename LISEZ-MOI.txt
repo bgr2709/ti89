@@ -35,8 +35,3 @@ v18 - Correctif : la liaison (port de transfert) n'était pas restaurée avec l'
 v19 - Thème « Moderne » (clavier dessiné, inspiré de la capture fournie) par défaut ; l'ancienne photo reste disponible : menu > Apparence.
       Le fichier manifest.webmanifest a été supprimé (technique de l'émulateur TI-83) pour supprimer le flou iOS sous la Dynamic Island.
       IMPORTANT : supprimer l'ancienne icône de l'écran d'accueil puis la rajouter depuis Safari, sinon iOS garde l'ancien manifest.
-
-v20 - Suppression définitive du flou iOS sous la Dynamic Island (même correctif que la TI-83 CE v4.0) :
-      passage de apple-mobile-web-app-status-bar-style à "default", bandeau #edge calé sur env(safe-area-inset-top)
-      en noir pur (#000000), haut du thème Moderne en noir pur se fondant dans la barre d'état iOS, et désactivation
-      du Service Worker pour éviter tout cache bloqué sur v19.
