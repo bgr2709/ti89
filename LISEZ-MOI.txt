@@ -66,3 +66,8 @@ Version 26
 - La page est servie depuis ce cache lorsque le réseau est indisponible.
 - La ROM et l'état de la calculatrice restent stockés localement dans le navigateur, comme auparavant.
 - La première ouverture de la v26 doit se faire avec une connexion ; attendre quelques secondes après le chargement pour que le cache soit installé.
+
+Version 27
+- Correctif du cache hors ligne : préchargement explicite des ressources locales à partir du périmètre réel du Service Worker.
+- Chaque fichier est mis en cache séparément ; le lancement depuis la racine de l'application et les navigations avec paramètres sont pris en charge.
+- L'archive contient directement les fichiers de l'application à sa racine, sans dossier intermédiaire.
