@@ -10,10 +10,14 @@
 <meta name="apple-mobile-web-app-title" content="TI-89">
 <meta name="theme-color" id="meta-theme" content="#000000">
 <script>
-// Comme la TI-83 v4.0 : désinscrit immédiatement tout ancien Service Worker
-// susceptible de servir une ancienne version ou de conserver un ancien mode d’affichage.
+// Mise en cache locale des ressources pour permettre le fonctionnement hors ligne.
+// Le Service Worker ne modifie pas l'affichage : il sert uniquement les fichiers locaux.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function(regs){ regs.forEach(function(r){ r.unregister(); }); }).catch(function(){});
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function (err) {
+      console.warn("Service Worker indisponible :", err);
+    });
+  });
 }
 </script>
 <script>try{document.documentElement.style.setProperty("--screen-h",Math.max(screen.height,screen.width)+"px");}catch(e){}</script>
@@ -81,7 +85,7 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v24</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v26</span></h2>
     <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
     <label class="btn">Installer des fichiers (.89k, .89p, .92p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>

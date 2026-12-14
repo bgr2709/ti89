@@ -59,3 +59,10 @@ Version 25
 - Le curseur vertical dispose désormais d’une plage négative : il peut remonter la calculatrice dans la zone supérieure de l’écran, jusqu’au bord haut.
 - La position 0 % conserve l’alignement dans la zone sûre iOS ; les valeurs négatives remontent progressivement la calculatrice. Les valeurs positives la déplacent vers le bas.
 - Le réglage de taille reste indépendant et conserve les proportions.
+
+
+Version 26
+- Restauration du fonctionnement hors ligne : le Service Worker met en cache la page complète et les icônes locales.
+- La page est servie depuis ce cache lorsque le réseau est indisponible.
+- La ROM et l'état de la calculatrice restent stockés localement dans le navigateur, comme auparavant.
+- La première ouverture de la v26 doit se faire avec une connexion ; attendre quelques secondes après le chargement pour que le cache soit installé.
