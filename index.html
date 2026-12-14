@@ -81,14 +81,14 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v23</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v24</span></h2>
     <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
     <label class="btn">Installer des fichiers (.89k, .89p, .92p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
     <pre id="journal" style="margin:0 0 12px;font:11px/1.35 ui-monospace,Menlo,monospace;color:#8b8d93;white-space:pre-wrap"></pre>
     <button class="btn alt" id="m-export">Exporter la ROM personnalisée (.rom)</button>
-    <div class="row"><label>Position haut</label><input type="range" id="r-top" min="-40" max="40" step="1"><span id="v-top"></span></div>
-    <div class="row"><label>Marge basse</label><input type="range" id="r-bottom" min="-40" max="80" step="1"><span id="v-bottom"></span></div>
+    <div class="row"><label>Position verticale</label><input type="range" id="r-top" min="0" max="100" step="1"><span id="v-top"></span></div>
+    <div class="row"><label>Taille</label><input type="range" id="r-bottom" min="60" max="100" step="1"><span id="v-bottom"></span>%</div>
     <label class="chk">Apparence&nbsp; <select id="c-theme" style="font:inherit;color:inherit;background:#2a2c31;border:1px solid #444;border-radius:8px;padding:4px 8px"><option value="modern">Moderne</option><option value="photo">Photo vintage</option></select></label>
     <button class="btn alt" id="m-resetdisp">Réinitialiser l’affichage</button>
     <p id="info"></p>
@@ -8966,13 +8966,13 @@ var EMBEDDED_ROM = null;
 var $ = function(id){ return document.getElementById(id); };
 var emu = null, started = false;
 
-/* ---------- Taille : remplir l’espace réellement disponible ---------- */
+/* ---------- Affichage : position et taille indépendantes ---------- */
 var WEBAPP = navigator.standalone === true || !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
-var DEF_TOP = WEBAPP ? 0 : -18, DEF_BOTTOM = WEBAPP ? 0 : -1;
+var DEF_POSITION = 0, DEF_ZOOM = 100;
 function loadCfg(){
   var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg3") || "{}"); } catch (e) {}
-  function n(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
-  return { top: n(j.top, DEF_TOP), bottom: n(j.bottom, DEF_BOTTOM), theme: j.theme === "photo" ? "photo" : "modern" };
+  function n(v, d, lo, hi){ return (typeof v === "number" && isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : d; }
+  return { position: n(j.position, DEF_POSITION, 0, 100), zoom: n(j.zoom, DEF_ZOOM, 60, 100), theme: j.theme === "photo" ? "photo" : "modern" };
 }
 var cfg = loadCfg();
 function saveCfg(){ try { localStorage.setItem("ti89cfg3", JSON.stringify(cfg)); } catch (e) {} }
@@ -8987,19 +8987,20 @@ function insets(){
 }
 function fit(){
   var ins = insets(), vw = viewportEl.clientWidth, vh = viewportEl.clientHeight;
-  // #viewport est déjà décalé sous env(safe-area-inset-top), comme sur la TI-83 v4.0.
-  // Les réglages restent relatifs à cette zone ; la marge basse conserve la zone du bas.
-  var topOffset = ins.full ? Math.max(-ins.t, cfg.top) : 0;
-  var bottomOffset = ins.full ? cfg.bottom : ins.b;
-  var aw = vw - ins.l - ins.r, ah = vh - topOffset - bottomOffset;
+  // #viewport commence sous la zone sûre supérieure. On réserve également la zone sûre inférieure.
+  // Le facteur de taille est calculé une seule fois ; le curseur de position ne le modifie jamais.
+  var aw = vw - ins.l - ins.r, ah = vh - ins.b;
   if (aw <= 0 || ah <= 0) return;
-  var scale = Math.min(aw / SKIN_W, ah / SKIN_H);
-  var w = Math.floor(SKIN_W * scale), h = Math.floor(SKIN_H * scale);
+  var fitScale = Math.min(aw / SKIN_W, ah / SKIN_H);
+  var scale = fitScale * (cfg.zoom / 100);
+  var w = Math.round(SKIN_W * scale), h = Math.round(SKIN_H * scale);
+  var freeY = Math.max(0, ah - h);
+  var y = freeY * (cfg.position / 100);
   calcEl.style.width = w + "px";
   calcEl.style.height = h + "px";
   calcEl.style.left = Math.round(ins.l + (aw - w) / 2) + "px";
-  // En plein écran, la calculatrice est ancrée juste sous la zone sûre ; sinon elle est centrée.
-  calcEl.style.top = Math.round(topOffset + (ins.full ? 0 : (ah - h) / 2)) + "px";
+  // 0 % : bord supérieur au contact de la zone sûre ; 100 % : bord inférieur au contact de la zone sûre.
+  calcEl.style.top = Math.round(y) + "px";
   paintBg(); drawSkin();
 }
 // Mise en page stable : on la recalcule au démarrage et si la LARGEUR change (rotation). Les variations de hauteur
@@ -9667,15 +9668,15 @@ function updateInfo(){
     " · plein écran " + (i.full ? "oui" : "non") + " · barre d’état : défaut iOS · hauteurs vues " + Object.keys(seenH).join(" / ") + " · standalone " + (navigator.standalone === true ? "oui" : "non");
 }
 function syncUI(){
-  $("r-top").value = cfg.top; $("v-top").textContent = cfg.top;
-  $("r-bottom").value = cfg.bottom; $("v-bottom").textContent = cfg.bottom;
+  $("r-top").value = cfg.position; $("v-top").textContent = cfg.position + "%";
+  $("r-bottom").value = cfg.zoom; $("v-bottom").textContent = cfg.zoom;
   $("c-theme").value = cfg.theme;
 }
 function openSheet(){ syncUI(); updateInfo(); $("sheet").classList.add("open"); }
-$("r-top").addEventListener("input", function(){ cfg.top = +this.value; $("v-top").textContent = cfg.top; fit(); saveCfg(); updateInfo(); });
-$("r-bottom").addEventListener("input", function(){ cfg.bottom = +this.value; $("v-bottom").textContent = cfg.bottom; fit(); saveCfg(); updateInfo(); });
+$("r-top").addEventListener("input", function(){ cfg.position = +this.value; $("v-top").textContent = cfg.position + "%"; fit(); saveCfg(); updateInfo(); });
+$("r-bottom").addEventListener("input", function(){ cfg.zoom = +this.value; $("v-bottom").textContent = cfg.zoom; fit(); saveCfg(); updateInfo(); });
 $("c-theme").addEventListener("change", function(){ cfg.theme = this.value; applyTheme(); saveCfg(); });
-$("m-resetdisp").addEventListener("click", function(){ cfg = { top: DEF_TOP, bottom: DEF_BOTTOM, theme: "modern" }; applyTheme(); saveCfg(); syncUI(); fit(); updateInfo(); });
+$("m-resetdisp").addEventListener("click", function(){ cfg = { position: DEF_POSITION, zoom: DEF_ZOOM, theme: "modern" }; applyTheme(); saveCfg(); syncUI(); fit(); updateInfo(); });
 document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });

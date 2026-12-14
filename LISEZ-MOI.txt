@@ -47,3 +47,9 @@ v21 - Barre noire en haut comme sur l'émulateur TI-83 (« black-top ») : barre
 v22 - Affichage iPhone : adoption du conteneur #viewport de la TI-83 v4.0, fixé sous env(safe-area-inset-top). Suppression des options obsolètes « toute la hauteur », « lissage » et « teinte de la barre d’état ». Conservation du choix Moderne / Photo vintage et des curseurs Position haut / Marge basse.
 
 v23 - Correctif du fond : le conteneur #viewport est transparent pour laisser apparaître le fond prolongé par #bg jusqu’au bord inférieur. Désinscription immédiate de tous les anciens Service Workers, comme dans la TI-83 v4.0, afin d’éviter qu’une ancienne version ne continue à contrôler la page.
+
+
+Version 24
+- Le curseur Position verticale déplace la calculatrice entre les deux zones sûres iOS sans modifier sa taille.
+- Le curseur Taille applique un zoom homothétique (60 à 100 %) indépendant de la position.
+- Les deux réglages sont mémorisés séparément.
