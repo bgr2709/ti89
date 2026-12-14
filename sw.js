@@ -1,5 +1,5 @@
-/* TI-89 offline cache — v27 */
-const CACHE_NAME = "ti89-offline-v27";
+/* TI-89 offline cache — v28 */
+const CACHE_NAME = "ti89-offline-v28";
 const CORE_FILES = [
   "index.html",
   "icon-180.png",

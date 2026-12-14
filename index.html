@@ -85,8 +85,7 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v26</span></h2>
-    <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v28</span></h2>
     <label class="btn">Installer des fichiers (.89k, .89p, .92p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
     <pre id="journal" style="margin:0 0 12px;font:11px/1.35 ui-monospace,Menlo,monospace;color:#8b8d93;white-space:pre-wrap"></pre>
@@ -95,10 +94,7 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
     <div class="row"><label>Taille</label><input type="range" id="r-bottom" min="60" max="100" step="1"><span id="v-bottom"></span>%</div>
     <label class="chk">Apparence&nbsp; <select id="c-theme" style="font:inherit;color:inherit;background:#2a2c31;border:1px solid #444;border-radius:8px;padding:4px 8px"><option value="modern">Moderne</option><option value="photo">Photo vintage</option></select></label>
     <button class="btn alt" id="m-resetdisp">Réinitialiser l’affichage</button>
-    <p id="info"></p>
-    <p style="font-size:11px;margin:10px 0 12px;color:#8b8d93">Appui long sur l’écran : ouvre ce menu. Skin du clavier : Graph 89 (GPL v3, D. Hashorva / E. Anema) ; cœur d’émulation JavaScript TI-68k (GPL, P. Davidson, L. Debroux et al.).</p>
     <button class="btn" id="m-reboot">Redémarrer la calculatrice</button>
-    <button class="btn alt" id="m-orig">Revenir à la ROM d’origine</button>
     <button class="btn alt" id="m-rom">Changer de ROM</button>
     <button class="btn alt" id="m-close">Fermer</button>
   </div>
@@ -9000,10 +8996,12 @@ function fit(){
   var scale = fitScale * (cfg.zoom / 100);
   var w = Math.round(SKIN_W * scale), h = Math.round(SKIN_H * scale);
   var freeY = Math.max(0, ah - h);
-  // -100 % : haut de la calculatrice au bord supérieur de l’écran.
+  // -100 % : haut de la calculatrice au bord supérieur de l’écran (légèrement rogné).
   //   0 % : position sûre habituelle. +100 % : position la plus basse possible.
+  // Au-dessus du bord haut : on peut rogner un peu de plastique (au-dessus du cadre de l’écran LCD) sans toucher à l’écran.
+  var crop = Math.max(0, Math.floor(h * 0.010044 - 0.0085 * Math.min(vw, vh) - 1));
   var y = cfg.position < 0
-    ? ins.t * (1 + cfg.position / 100)
+    ? ins.t + (-crop - ins.t) * (-cfg.position / 100)
     : ins.t + freeY * (cfg.position / 100);
   calcEl.style.width = w + "px";
   calcEl.style.height = h + "px";
@@ -9656,10 +9654,6 @@ $("m-export").addEventListener("click", function(){
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: "ti89-perso.rom" }).catch(function(){});
   else { var a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "ti89-perso.rom"; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 1000); }
 });
-$("m-orig").addEventListener("click", function(){
-  if (!confirm("Effacer les applications installées et l’état enregistré ? (ta ROM d’origine est conservée)")) return;
-  noSave = true; wipeAll().then(function(){ location.reload(); });
-});
 
 /* ---------- Menu ---------- */
 (function(){
@@ -9669,22 +9663,16 @@ $("m-orig").addEventListener("click", function(){
   ["pointerup","pointercancel","pointerleave"].forEach(function(n){ mb.addEventListener(n, cancel); });
   mb.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 })();
-function updateInfo(){
-  var i = insets(), vv = window.visualViewport;
-  $("info").textContent = "page " + innerWidth + "×" + innerHeight + " · vv " + (vv ? Math.round(vv.width) + "×" + Math.round(vv.height) : "-") +
-    " · écran " + screen.width + "×" + screen.height + " · zones sûres (iOS) haut " + Math.round(i.rt) + " bas " + Math.round(i.rb) +
-    " · plein écran " + (i.full ? "oui" : "non") + " · barre d’état : défaut iOS · hauteurs vues " + Object.keys(seenH).join(" / ") + " · standalone " + (navigator.standalone === true ? "oui" : "non");
-}
 function syncUI(){
   $("r-top").value = cfg.position; $("v-top").textContent = (cfg.position > 0 ? "+" : "") + cfg.position + "%";
   $("r-bottom").value = cfg.zoom; $("v-bottom").textContent = cfg.zoom;
   $("c-theme").value = cfg.theme;
 }
-function openSheet(){ syncUI(); updateInfo(); $("sheet").classList.add("open"); }
-$("r-top").addEventListener("input", function(){ cfg.position = +this.value; $("v-top").textContent = (cfg.position > 0 ? "+" : "") + cfg.position + "%"; fit(); saveCfg(); updateInfo(); });
-$("r-bottom").addEventListener("input", function(){ cfg.zoom = +this.value; $("v-bottom").textContent = cfg.zoom; fit(); saveCfg(); updateInfo(); });
+function openSheet(){ syncUI(); $("sheet").classList.add("open"); }
+$("r-top").addEventListener("input", function(){ cfg.position = +this.value; $("v-top").textContent = (cfg.position > 0 ? "+" : "") + cfg.position + "%"; fit(); saveCfg(); });
+$("r-bottom").addEventListener("input", function(){ cfg.zoom = +this.value; $("v-bottom").textContent = cfg.zoom; fit(); saveCfg(); });
 $("c-theme").addEventListener("change", function(){ cfg.theme = this.value; applyTheme(); saveCfg(); });
-$("m-resetdisp").addEventListener("click", function(){ cfg = { position: DEF_POSITION, zoom: DEF_ZOOM, theme: "modern" }; applyTheme(); saveCfg(); syncUI(); fit(); updateInfo(); });
+$("m-resetdisp").addEventListener("click", function(){ cfg = { position: DEF_POSITION, zoom: DEF_ZOOM, theme: "modern" }; applyTheme(); saveCfg(); syncUI(); fit(); });
 document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });

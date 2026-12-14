@@ -71,3 +71,8 @@ Version 27
 - Correctif du cache hors ligne : préchargement explicite des ressources locales à partir du périmètre réel du Service Worker.
 - Chaque fichier est mis en cache séparément ; le lancement depuis la racine de l'application et les navigations avec paramètres sont pris en charge.
 - L'archive contient directement les fichiers de l'application à sa racine, sans dossier intermédiaire.
+
+Version 28
+- Menu allégé : suppression du paragraphe d'introduction, du bloc d'informations techniques, des crédits en bas de menu et du bouton « Revenir à la ROM d'origine ». Les crédits et licences restent dans l'en-tête du code et dans ce fichier.
+- Le curseur Position verticale peut remonter la calculatrice un peu au-dessus du bord haut de l'écran (léger rognage du plastique, sans toucher au cadre de l'écran LCD).
+- Service Worker : cache renouvelé (ti89-offline-v28) pour que la nouvelle version remplace la précédente.
