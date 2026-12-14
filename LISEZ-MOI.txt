@@ -44,4 +44,6 @@ v21 - Barre noire en haut comme sur l'émulateur TI-83 (« black-top ») : barre
       Le dégradé du boîtier démarre en noir sous l'île dynamique et s'éclaircit progressivement vers l'ardoise.
 
 
-v22 - Affichage iPhone : adoption du conteneur #viewport de la TI-83 v4.0, fixé sous env(safe-area-inset-top) ; la calculatrice est désormais confinée à cette zone sûre, ce qui évite son passage sous la Dynamic Island. Suppression des options obsolètes « toute la hauteur », « lissage » et « teinte de la barre d’état ». Conservation du choix Moderne / Photo vintage et des curseurs Position haut / Marge basse.
+v22 - Affichage iPhone : adoption du conteneur #viewport de la TI-83 v4.0, fixé sous env(safe-area-inset-top). Suppression des options obsolètes « toute la hauteur », « lissage » et « teinte de la barre d’état ». Conservation du choix Moderne / Photo vintage et des curseurs Position haut / Marge basse.
+
+v23 - Correctif du fond : le conteneur #viewport est transparent pour laisser apparaître le fond prolongé par #bg jusqu’au bord inférieur. Désinscription immédiate de tous les anciens Service Workers, comme dans la TI-83 v4.0, afin d’éviter qu’une ancienne version ne continue à contrôler la page.

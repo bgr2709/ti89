@@ -9,6 +9,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TI-89">
 <meta name="theme-color" id="meta-theme" content="#000000">
+<script>
+// Comme la TI-83 v4.0 : désinscrit immédiatement tout ancien Service Worker
+// susceptible de servir une ancienne version ou de conserver un ancien mode d’affichage.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(function(regs){ regs.forEach(function(r){ r.unregister(); }); }).catch(function(){});
+}
+</script>
 <script>try{document.documentElement.style.setProperty("--screen-h",Math.max(screen.height,screen.width)+"px");}catch(e){}</script>
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
@@ -19,7 +26,7 @@ html,body{margin:0;width:100%;height:100%;background:#000000;overflow:hidden;ove
 body{position:fixed;inset:0}
 #statusBarShield{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background-color:#000000;z-index:45;pointer-events:none;transform:translateZ(0);-webkit-transform:translateZ(0)}
 /* Même principe que la TI-83 v4.0 : la zone de calcul commence après la zone sûre iOS. */
-#viewport{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;overflow:hidden;background:#000000;z-index:1}
+#viewport{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;bottom:0;overflow:hidden;background:transparent;z-index:1}
 #bg{position:fixed;left:0;top:0;width:100vw;height:100vh;min-height:100%;display:block;pointer-events:none;z-index:0;background:#0a0a06}
 #calc{position:absolute;z-index:1;left:0;top:0;aspect-ratio:747/1593;width:min(100vw, calc(100vh * 747 / 1593));background:#0a0a06;touch-action:none}
 #skin2{position:absolute;left:0;top:29.9435%;width:100%;height:70.0565%;display:none;pointer-events:none}
@@ -74,7 +81,7 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v22</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v23</span></h2>
     <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
     <label class="btn">Installer des fichiers (.89k, .89p, .92p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
