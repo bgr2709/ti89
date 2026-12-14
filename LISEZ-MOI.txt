@@ -42,3 +42,6 @@ v20 - Anti-flou iOS 26, calqué sur l'émulateur TI-83 : pas de manifest, pas de
 
 v21 - Barre noire en haut comme sur l'émulateur TI-83 (« black-top ») : barre d'état, theme-color, html/body et bande fixe en noir pur.
       Le dégradé du boîtier démarre en noir sous l'île dynamique et s'éclaircit progressivement vers l'ardoise.
+
+
+v22 - Affichage iPhone : adoption du conteneur #viewport de la TI-83 v4.0, fixé sous env(safe-area-inset-top) ; la calculatrice est désormais confinée à cette zone sûre, ce qui évite son passage sous la Dynamic Island. Suppression des options obsolètes « toute la hauteur », « lissage » et « teinte de la barre d’état ». Conservation du choix Moderne / Photo vintage et des curseurs Position haut / Marge basse.
