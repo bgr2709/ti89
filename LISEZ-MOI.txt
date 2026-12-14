@@ -39,3 +39,6 @@ v19 - Thème « Moderne » (clavier dessiné, inspiré de la capture fournie) pa
 v20 - Anti-flou iOS 26, calqué sur l'émulateur TI-83 : pas de manifest, pas de service worker (sw.js se contente de désinscrire l'ancien),
       barre d'état « default » (au lieu de black-translucent), bande pleine fixe sous l'île dynamique, bande #edge désactivée par défaut.
       Conséquence : plus de mode hors-ligne (la page se recharge depuis le réseau, la ROM et l'état restent stockés sur l'iPhone).
+
+v21 - Barre noire en haut comme sur l'émulateur TI-83 (« black-top ») : barre d'état, theme-color, html/body et bande fixe en noir pur.
+      Le dégradé du boîtier démarre en noir sous l'île dynamique et s'éclaircit progressivement vers l'ardoise.
