@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TI-89">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" id="meta-theme" content="#0e2b27">
 <script>try{document.documentElement.style.setProperty("--screen-h",Math.max(screen.height,screen.width)+"px");}catch(e){}</script>
 <style>
 :root{box-sizing:border-box;color-scheme:dark}
@@ -20,6 +20,8 @@ body{margin:0}
 html{height:auto}
 body{position:fixed;inset:0;width:100%;height:100%}
 @media (display-mode: standalone){ html{min-height:min(var(--screen-h, 100vh), calc(100% + env(safe-area-inset-top, 0px)))} }
+#statusBarShield{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background-color:#0a0a06;z-index:45;pointer-events:none;transform:translateZ(0);-webkit-transform:translateZ(0)}
+html.modern #statusBarShield{background-color:#0e2b27}
 #edge{position:fixed;top:0;left:0;right:0;height:12px;background-color:#0a0a06;z-index:2147483647;pointer-events:none;-webkit-background-clip:text;background-clip:text}
 #bg{position:fixed;left:0;top:0;width:100vw;height:100vh;min-height:100%;display:block;pointer-events:none;z-index:0;background:#0a0a06}
 #calc{position:absolute;z-index:1;left:0;top:0;aspect-ratio:747/1593;width:min(100vw, calc(100vh * 747 / 1593));background:#0a0a06;touch-action:none}
@@ -61,6 +63,7 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
   <canvas id="hl" width="374" height="558"></canvas>
   <div id="menubtn" title="Menu"></div>
 </div>
+<div id="statusBarShield" aria-hidden="true"></div>
 <div id="edge" aria-hidden="true"></div>
 <div id="boot"></div>
 <div id="probe" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
@@ -75,7 +78,7 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v19</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v20</span></h2>
     <p>L’état de la calculatrice (mémoire, programmes, applications) est enregistré automatiquement sur cet appareil et repris au lancement.</p>
     <label class="btn">Installer des fichiers (.89k, .89p, .92p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
@@ -8969,7 +8972,7 @@ var DEF_TOP = WEBAPP ? 0 : -18, DEF_BOTTOM = WEBAPP ? 0 : -1;
 function loadCfg(){
   var j = {}; try { j = JSON.parse(localStorage.getItem("ti89cfg3") || "{}"); } catch (e) {}
   function n(v, d){ return (typeof v === "number" && isFinite(v)) ? v : d; }
-  return { top: n(j.top, DEF_TOP), bottom: n(j.bottom, DEF_BOTTOM), smooth: j.smooth !== false, useScreen: j.useScreen === true, edge: j.edge !== false, theme: j.theme === "photo" ? "photo" : "modern" };
+  return { top: n(j.top, DEF_TOP), bottom: n(j.bottom, DEF_BOTTOM), smooth: j.smooth !== false, useScreen: j.useScreen === true, edgeBar: j.edgeBar === true, theme: j.theme === "photo" ? "photo" : "modern" };
 }
 var cfg = loadCfg();
 function saveCfg(){ try { localStorage.setItem("ti89cfg3", JSON.stringify(cfg)); } catch (e) {} }
@@ -9004,7 +9007,7 @@ function fit(){
   calcEl.style.top = Math.round(ins.full ? topPos : ins.t + (ah - h) / 2) + "px";
   paintBg(); drawSkin();
 }
-function applyEdge(){ var e = $("edge"); if (e) e.style.display = cfg.edge ? "" : "none"; }
+function applyEdge(){ var e = $("edge"); if (e) e.style.display = cfg.edgeBar ? "" : "none"; }
 // Mise en page stable : on la recalcule au démarrage et si la LARGEUR change (rotation). Les variations de hauteur
 // que iOS envoie ensuite (barre d’état, retour d’application…) sont ignorées : elles faisaient « sauter » la calculatrice.
 var lastW = window.innerWidth, lastH = window.innerHeight, seenH = {}, fitTimer = null;
@@ -9247,6 +9250,7 @@ function applyTheme(){
   var m = cfg.theme !== "photo";
   document.documentElement.classList.toggle("modern", m);
   if (m) { LCD_WHITE = [236, 239, 234]; LCD_BLACK = [14, 16, 14]; } else { LCD_WHITE = [182, 197, 183]; LCD_BLACK = [8, 12, 8]; }
+  var mt = $("meta-theme"); if (mt) mt.setAttribute("content", m ? "#0e2b27" : "#0a0a06");
   dirty = true;
   try { var c = $("bg"); c.getContext("2d").clearRect(0, 0, c.width, c.height); } catch (_) {}
   paintBg(); drawSkin();
@@ -9668,7 +9672,7 @@ function updateInfo(){
 function syncUI(){
   $("r-top").value = cfg.top; $("v-top").textContent = cfg.top;
   $("r-bottom").value = cfg.bottom; $("v-bottom").textContent = cfg.bottom;
-  $("c-smooth").checked = cfg.smooth; $("c-screen").checked = cfg.useScreen; $("c-edge").checked = cfg.edge; $("c-theme").value = cfg.theme;
+  $("c-smooth").checked = cfg.smooth; $("c-screen").checked = cfg.useScreen; $("c-edge").checked = cfg.edgeBar; $("c-theme").value = cfg.theme;
 }
 function openSheet(){ syncUI(); updateInfo(); $("sheet").classList.add("open"); }
 $("r-top").addEventListener("input", function(){ cfg.top = +this.value; $("v-top").textContent = cfg.top; fit(); saveCfg(); updateInfo(); });
@@ -9676,8 +9680,8 @@ $("r-bottom").addEventListener("input", function(){ cfg.bottom = +this.value; $(
 $("c-screen").addEventListener("change", function(){ cfg.useScreen = this.checked; fit(); saveCfg(); updateInfo(); });
 $("c-smooth").addEventListener("change", function(){ cfg.smooth = this.checked; saveCfg(); });
 $("c-theme").addEventListener("change", function(){ cfg.theme = this.value; applyTheme(); saveCfg(); });
-$("c-edge").addEventListener("change", function(){ cfg.edge = this.checked; applyEdge(); saveCfg(); });
-$("m-resetdisp").addEventListener("click", function(){ cfg = { top: DEF_TOP, bottom: DEF_BOTTOM, smooth: true, useScreen: false, edge: true, theme: "modern" }; applyEdge(); applyTheme(); saveCfg(); syncUI(); fit(); updateInfo(); });
+$("c-edge").addEventListener("change", function(){ cfg.edgeBar = this.checked; applyEdge(); saveCfg(); });
+$("m-resetdisp").addEventListener("click", function(){ cfg = { top: DEF_TOP, bottom: DEF_BOTTOM, smooth: true, useScreen: false, edgeBar: false, theme: "modern" }; applyEdge(); applyTheme(); saveCfg(); syncUI(); fit(); updateInfo(); });
 document.addEventListener("touchmove", function(e){ if (e.target.closest && e.target.closest("#sheet,#importbox")) return; e.preventDefault(); }, { passive: false });
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
 $("m-close").addEventListener("click", function(){ $("sheet").classList.remove("open"); });
@@ -9686,7 +9690,7 @@ $("m-rom").addEventListener("click", function(){
   noSave = true; wipeAll().then(function(){ return idbDel("rom"); }).then(function(){ location.reload(); });
 });
 
-try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(function(){}); } catch (e) {}
+/* pas de service worker (comme la TI-83) : un ancien est désinscrit par sw.js */
 
 start();
 })();

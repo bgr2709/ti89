@@ -35,3 +35,7 @@ v18 - Correctif : la liaison (port de transfert) n'était pas restaurée avec l'
 v19 - Thème « Moderne » (clavier dessiné, inspiré de la capture fournie) par défaut ; l'ancienne photo reste disponible : menu > Apparence.
       Le fichier manifest.webmanifest a été supprimé (technique de l'émulateur TI-83) pour supprimer le flou iOS sous la Dynamic Island.
       IMPORTANT : supprimer l'ancienne icône de l'écran d'accueil puis la rajouter depuis Safari, sinon iOS garde l'ancien manifest.
+
+v20 - Anti-flou iOS 26, calqué sur l'émulateur TI-83 : pas de manifest, pas de service worker (sw.js se contente de désinscrire l'ancien),
+      barre d'état « default » (au lieu de black-translucent), bande pleine fixe sous l'île dynamique, bande #edge désactivée par défaut.
+      Conséquence : plus de mode hors-ligne (la page se recharge depuis le réseau, la ROM et l'état restent stockés sur l'iPhone).
