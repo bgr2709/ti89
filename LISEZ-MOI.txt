@@ -53,3 +53,9 @@ Version 24
 - Le curseur Position verticale déplace la calculatrice entre les deux zones sûres iOS sans modifier sa taille.
 - Le curseur Taille applique un zoom homothétique (60 à 100 %) indépendant de la position.
 - Les deux réglages sont mémorisés séparément.
+
+
+Version 25
+- Le curseur vertical dispose désormais d’une plage négative : il peut remonter la calculatrice dans la zone supérieure de l’écran, jusqu’au bord haut.
+- La position 0 % conserve l’alignement dans la zone sûre iOS ; les valeurs négatives remontent progressivement la calculatrice. Les valeurs positives la déplacent vers le bas.
+- Le réglage de taille reste indépendant et conserve les proportions.
