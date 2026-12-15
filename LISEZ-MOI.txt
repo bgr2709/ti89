@@ -76,3 +76,11 @@ Version 28
 - Menu allégé : suppression du paragraphe d'introduction, du bloc d'informations techniques, des crédits en bas de menu et du bouton « Revenir à la ROM d'origine ». Les crédits et licences restent dans l'en-tête du code et dans ce fichier.
 - Le curseur Position verticale peut remonter la calculatrice un peu au-dessus du bord haut de l'écran (léger rognage du plastique, sans toucher au cadre de l'écran LCD).
 - Service Worker : cache renouvelé (ti89-offline-v28) pour que la nouvelle version remplace la précédente.
+
+Version 29
+- Thème moderne : la touche 2nd prend l'orange des fonctions qu'elle active ; la touche alpha prend le violet de ses lettres (voir v30).
+- Service Worker : cache renouvelé (ti89-offline-v29).
+
+Version 30
+- Thème moderne : la touche alpha est violette (même violet que les lettres qu'elle active), au lieu de turquoise.
+- Service Worker : cache renouvelé (ti89-offline-v30).

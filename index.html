@@ -85,7 +85,7 @@ html.modern #lcd{box-shadow:0 0 0 .55vmin #0b0d11,0 0 0 .85vmin #3a4152;border-r
 </div>
 <div id="sheet">
   <div class="panel">
-    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v28</span></h2>
+    <h2>TI-89 <span style="font-weight:400;font-size:12px;color:#8b8d93">v30</span></h2>
     <label class="btn">Installer des fichiers (.89k, .89p, .92p…)<input id="instfile" type="file" multiple style="display:none"></label>
     <p id="inst-status" style="margin-top:8px;font-size:13px"></p>
     <pre id="journal" style="margin:0 0 12px;font:11px/1.35 ui-monospace,Menlo,monospace;color:#8b8d93;white-space:pre-wrap"></pre>
@@ -9168,8 +9168,8 @@ K(43,0,6,"|","°","F");   K(35,1,6,"7","∫","G","l"); K(27,2,6,"8","d","H","l")
 K(42,0,7,"EE","∠","K");  K(34,1,7,"4",":","L","l"); K(26,2,7,"5","MATH","M","l"); K(18,3,7,"6","MEM","N","l"); K(10,4,7,"−","VAR-LINK","O");
 K(41,0,8,"STO▸","RCL","P"); K(33,1,8,"1","″","Q","l"); K(25,2,8,"2","\\","R","l"); K(17,3,8,"3","UNITS","S","l"); K(9,4,8,"+","CHAR","U");
 K(49,0,9,"ON","OFF","","on"); K(32,1,9,"0","<","V","l"); K(24,2,9,".",">","W","l"); K(16,3,9,"(–)","ANS","␣","l"); K(8,4,9,"ENTER","ENTRY","≈","s");
-var STY = { g: ["#474d5e", "#eef0f4"], f: ["#4a5063", "#e8eaf0"], l: ["#d9dade", "#1f2229"], s: ["#56668f", "#f2f4fa"], a: ["#f1786a", "#2a1613"],
-            y: ["#d6b84a", "#2a2410"], sh: ["#2b2f3c", "#ffffff"], dm: ["#2b2f3c", "#52cfe0"], on: ["#373c4c", "#ffffff"] };
+var STY = { g: ["#474d5e", "#eef0f4"], f: ["#4a5063", "#e8eaf0"], l: ["#d9dade", "#1f2229"], s: ["#56668f", "#f2f4fa"], a: ["#f0b04a", "#2b1d06"],
+            y: ["#b9a2f5", "#1d1233"], sh: ["#2b2f3c", "#ffffff"], dm: ["#2b2f3c", "#52cfe0"], on: ["#373c4c", "#ffffff"] };
 var pressedKeys = {}, sk2 = null, sk2g = null, SK = 1;
 function keyRect(code){
   if (PAD[code]) { var p = PAD[code]; return { x: p[0] - p[2] / 2, y: p[1] - p[3] / 2, w: p[2], h: p[3], r: 11 }; }
